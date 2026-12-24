@@ -20,3 +20,23 @@ Run once without a notice, again with a notice, and at a narrow viewport with en
 ## Run the synthetic tests
 
 With Node.js 22+, Playwright, and Edge installed, run `node --test test.mjs`. Set `TAB_ROW_BROWSER` to a supported Playwright channel to use another browser. No installation of the sample product and no network requests are required by the tests.
+
+## Diagnose a horizontal overflow after resize
+
+```js
+import { samplePageOverflow } from "./page-overflow.mjs";
+
+await page.setViewportSize({ width: 375, height: 800 });
+const result = await page.evaluate(samplePageOverflow, { frames: 12 });
+expect(result.ok, JSON.stringify(result)).toBe(true);
+```
+
+This records the viewport width and document overflow each frame, including
+transient failures that a final snapshot misses. At the worst frame it lists
+up to five elements whose bounds extend furthest past the viewport, without
+collecting their text. These are diagnostic candidates, not proof of which
+element caused the overflow. A horizontal scrollbar contained in an inner
+tab strip is not a failure by itself. Run from the initial horizontal scroll
+position and start sampling where failure is expected; earlier or later
+frames are not covered. Run `node --test test.mjs overflow.test.mjs` with the
+same Playwright settings. The test uses synthetic elements, not a live app.
