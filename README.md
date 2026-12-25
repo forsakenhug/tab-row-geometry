@@ -40,3 +40,31 @@ tab strip is not a failure by itself. Run from the initial horizontal scroll
 position and start sampling where failure is expected; earlier or later
 frames are not covered. Run `node --test test.mjs overflow.test.mjs` with the
 same Playwright settings. The test uses synthetic elements, not a live app.
+
+
+### Assert matching rows inside a split viewer
+
+```js
+import { measureRowPairs } from './row-pairs.mjs';
+const result = await page.evaluate(measureRowPairs, {
+  pairs: [
+    { id: 'changed-2', left: '#old-second-change', right: '#new-second-change' },
+    { id: 'next-anchor', left: '#old-anchor', right: '#new-anchor' },
+  ],
+});
+assert.equal(result.ok, true, JSON.stringify(result.rows));
+```
+
+Wait for the viewer to finish laying out its rows first. Select the logical
+counterparts, not just the next shared anchor: a diff viewer can add a spacer
+after a changed block and still misalign a pair within the block. Compare tops,
+not heights, since one cell is expected to wrap. Missing, hidden, or ambiguous
+selectors fail the check. The result does not include source text.
+
+At [Docent dcc9a8f](https://github.com/thenorthnate/docent/tree/dcc9a8f6114a05d19847689c3bf0153b13a5bdfe),
+the existing `gitSplitView` factory was exercised in Edge with two invented
+changes in one hunk at 700 px. Passing CodeMirror's `EditorView.lineWrapping`
+extension caused a 164-character token to occupy four visual lines. The
+second changed row drifted by 58.8 px while the first unchanged row after the
+hunk stayed aligned. With wrapping off, both pairs aligned. This is an isolated
+component experiment, not a Docent patch or a test of the full desktop app.
